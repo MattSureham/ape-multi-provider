@@ -1,0 +1,144 @@
+# APE Configuration with Kimi K2.5 and Minimax Support
+# Modified from original to support multiple providers
+
+models:
+  # Original Claude (keep as fallback)
+  claude:
+    api_type: "anthropic"
+    endpoint: "https://api.anthropic.com/v1"
+    api_key: "${ANTHROPIC_API_KEY}"
+    model: "claude-3-5-sonnet-20241022"
+    max_tokens: 8192
+    temperature: 0.7
+  
+  # Original GPT (keep as fallback)
+  gpt4:
+    api_type: "openai"
+    endpoint: "https://api.openai.com/v1"
+    api_key: "${OPENAI_API_KEY}"
+    model: "gpt-4o"
+    max_tokens: 8192
+    temperature: 0.7
+  
+  # ⭐ NEW: Kimi K2.5 (Primary author - best for long papers)
+  kimi:
+    api_type: "openai"  # Kimi uses OpenAI-compatible API
+    endpoint: "https://api.kimi.com/v1"
+    api_key: "${KIMI_API_KEY}"
+    model: "kimi-k2.5"
+    max_tokens: 8192
+    temperature: 0.7
+  
+  # ⭐ NEW: Minimax (Code reviewer - cheapest)
+  minimax:
+    api_type: "minimax"
+    endpoint: "https://api.minimax.chat/v1"
+    api_key: "${MINIMAX_API_KEY}"
+    group_id: "${MINIMAX_GROUP_ID}"
+    model: "abab6.5s-chat"
+    max_tokens: 4096
+    temperature: 0.5
+  
+  # ⭐ NEW: Gemini (Judge - fast & consistent)
+  gemini:
+    api_type: "gemini"
+    endpoint: "https://generativelanguage.googleapis.com/v1beta"
+    api_key: "${GEMINI_API_KEY}"
+    model: "gemini-1.5-flash"
+    max_tokens: 4096
+    temperature: 0.3
+
+# Role Assignments - Map APE roles to providers
+paper_generator:
+  # Use Kimi for primary paper generation (256K context, cheap)
+  model: "kimi"
+  fallback: "claude"  # Fallback if Kimi fails
+  system_prompt: |
+    You are an expert economics researcher writing for a top journal (AER/QJE).
+    Generate rigorous academic papers with proper LaTeX formatting.
+
+code_reviewer:
+  # Use Minimax for code review (cheapest option)
+  model: "minimax"
+  fallback: "gpt4"
+  system_prompt: |
+    You are a senior research assistant specializing in econometrics code review.
+    Check Stata/R/Python code for bugs and methodological issues.
+
+fact_checker:
+  # Use Kimi for fact checking (good accuracy, cheaper than Claude)
+  model: "kimi"
+  fallback: "claude"
+  system_prompt: |
+    You verify claims and identify potential hallucinations or errors in academic papers.
+
+analyst:
+  # Use Gemini for analysis (fast, cheap)
+  model: "gemini"
+  fallback: "kimi"
+  system_prompt: |
+    You analyze data and results, identifying patterns and potential issues.
+
+judge:
+  # Use Gemini for judging (consistent, fast)
+  model: "gemini"
+  fallback: "claude"
+  system_prompt: |
+    You are a senior editor at QJE/AER. Evaluate papers on:
+    1. Identification strategy (credibility)
+    2. Novelty (originality) 
+    3. Policy relevance
+    4. Execution quality
+    5. Appropriate scope
+    Score each 1-10. Be decisive.
+
+coder:
+  # Use Kimi for code generation (good at Stata/R/Python)
+  model: "kimi"
+  fallback: "claude"
+  system_prompt: |
+    You write clean, efficient code for econometric analysis.
+
+# Cost Optimization Modes
+budget_mode: "balanced"  # Options: quality, balanced, economy
+
+budget_settings:
+  quality:
+    description: "Best quality regardless of cost"
+    paper_generator: "claude"
+    judge: "claude"
+    estimated_cost_per_paper: "$0.25"
+  
+  balanced:
+    description: "Good quality at reasonable cost"
+    paper_generator: "kimi"
+    code_reviewer: "minimax"
+    judge: "gemini"
+    estimated_cost_per_paper: "$0.08"
+  
+  economy:
+    description: "Minimum viable quality, lowest cost"
+    paper_generator: "minimax"
+    code_reviewer: "minimax"
+    judge: "gemini"
+    estimated_cost_per_paper: "$0.05"
+
+# Tournament Settings
+tournament:
+  daily_matches: 50
+  rating_system: "trueskill"
+  position_bias_control: true
+  auto_retry: true
+  max_retries: 3
+
+# Output Settings
+output:
+  papers_dir: "./papers"
+  logs_dir: "./logs"
+  save_raw_responses: true
+  
+# Cost Tracking
+cost_tracking:
+  enabled: true
+  warn_threshold: 50.0  # Warn when daily cost exceeds $50
+  max_daily_budget: 100.0  # Stop when daily cost exceeds $100
